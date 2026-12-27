@@ -1,4 +1,4 @@
-module true_damage;
+module emmoni;
 import read;
 import write;
 import err;

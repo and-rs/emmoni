@@ -1,5 +1,5 @@
 module write;
-import true_damage;
+import emmoni;
 import read;
 
 import std::encoding::json;

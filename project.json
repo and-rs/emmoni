@@ -28,7 +28,7 @@
   // "target": "windows-x64",
   // Targets.
   "targets": {
-    "true_damage": {
+    "emmoni": {
       // Executable or library.
       "type": "executable"
       // Additional libraries, sources
