@@ -1,59 +1,47 @@
 module true_damage;
+import read;
+import write;
+import err;
+
+import std::collections::maybe;
+import std::collections::list;
 import std::collections::object;
 import std::io;
 import std::os;
 import std::encoding::json;
 import std::time;
 
-enum TodoState
-{
+excuse EMPTY_TODO_FILE;
+enum TodoState {
 	NOT_STARTED,
 	IN_PROGRESS,
 	DONE,
 }
 
-struct Todo
-{
+struct Todo {
 	TodoState state;
 	String description;
 }
 
-struct TodoContainer
-{
+struct TodoContents {
 	time::DateTime date;
 	Todo[] todos;
 }
 
-fn Todo read_todo_input()
-{
-	String? input = io::treadline();
-	if (catch err = input)
-	{
-		io::printfn("exited.");
-		os::exit(0);
-	}
+struct TodoContainer {
+	Maybe{TodoContents} contents;
+	File file;
+}
+
+fn Todo read_todo_input() {
+	io::print("Add Todo: ");
+	String input = io::treadline()!!;
 	return (Todo){ .description = input, .state = TodoState.NOT_STARTED };
 }
 
-fn void write_todo_file(Path path, Todo todo)
-{
-	File? todo_file = file::open_path(path, "w");
-	defer (void)todo_file.close();
-	if (catch err = todo_file)
-	{
-		return;
-	}
-
-	TodoContainer container = { .date = datetime::now(), .todos = { todo } };
-	String json_container   = json::marshal(tmem, container);
-	io::fprintf(&todo_file, json_container)!!;
-}
-
-fn void render_todo(Todo todo)
-{
+fn void render_todo(Todo todo) {
 	String result;
-	switch (todo.state)
-	{
+	switch (todo.state) {
 		case NOT_STARTED:
 			result = string::format(tmem, "- [ ] %s", todo.description);
 		case IN_PROGRESS:
@@ -64,37 +52,34 @@ fn void render_todo(Todo todo)
 	io::printfn("%s", result);
 }
 
-fn void display_todo_file(Path path)
-{
-	char[] todo_file                = file::load(tmem, path)!!;
-	object::Object* json_todo_state = json::parse(tmem, (String)todo_file)!!;
-	TodoContainer typed_state       = object::unmarshal{TodoContainer}(tmem, json_todo_state)!!;
+fn void display_todo_file(Path filename) {
+	TodoContainer container = read::read_todo_file(filename);
+	defer container.file.close();
+	if (container.contents.has_value == false) {
+		err::exit_case("The todo file is empty, please write one.");
+	}
 
-	io::printfn("%s/%s\n", typed_state.date.month, typed_state.date.day);
-
-	foreach (i, todo : typed_state.todos)
-	{
+	TodoContents state = container.contents.value;
+	io::printfn("%s/%s\n", state.date.month, state.date.day);
+	foreach (i, todo : state.todos) {
 		render_todo(todo);
 	}
 }
 
-fn int main(String[] args)
-{
-	Path state = "todo_state.json";
+fn int main(String[] args) {
+	Path state_filepath = "todo_state.json";
 
-	if (args.len == 1)
-	{
-		io::printfn("Please provide the `read` or `write` flag.");
-		return 1;
+	if (args.len == 1) {
+		err::exit_case("Please provide the `read` or `write` flag.");
 	}
 
-	switch (args[1])
-	{
+	switch (args[1]){
 		case "write":
 			Todo result = read_todo_input();
-			write_todo_file(state, result);
+			write::write_todo_file(state_filepath, result);
+			display_todo_file(state_filepath);
 		case "read":
-			display_todo_file(state);
+			display_todo_file(state_filepath);
 	}
 
 	return 0;
