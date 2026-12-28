@@ -11,7 +11,6 @@ import std::os;
 import std::encoding::json;
 import std::time;
 
-excuse EMPTY_TODO_FILE;
 enum TodoState {
 	NOT_STARTED,
 	IN_PROGRESS,

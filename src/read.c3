@@ -8,7 +8,15 @@ import std::io::file;
 import std::io::path;
 
 fn TodoContainer read_todo_file(Path filename) {
-	File file = file::open(filename, mode: "rb")!!;
+	File? file = file::open(filename, mode: "rb+");
+
+	if (catch err = file) {
+		if (err == io::FILE_NOT_FOUND) {
+			File new_file = file::open(filename, mode: "w")!!;
+			return (TodoContainer){ .file = new_file, .contents.has_value = false };
+		}
+		err::exit_case(err.description);
+	}
 
 	long len = file.size()!!;
 	if (len > sz::max) {
