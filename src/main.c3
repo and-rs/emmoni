@@ -99,12 +99,12 @@ fn void display_todo_file(Path filename) {
 	}
 }
 
-fn void remove_todo(Path filename, String id) {
+fn sz find_todo(Path filename, String id) {
 	TodoContainer todos = read::read_todo_file(filename);
-	foreach (todo : todos.contents.value) {
+	foreach (i, todo : todos.contents.value) {
 		if (todo.id == id) {
 			render_todo(todo);
-			return;
+			return i;
 		}
 	}
 	err::exit_case("Todo id was not found.");
@@ -120,7 +120,7 @@ fn int main(String[] args) {
 	switch (args[1]){
 		case "write":
 			Todo result = read_todo_input();
-			write::write_todo_file(state_filepath, result);
+			write::add_todo(state_filepath, result);
 			display_todo_file(state_filepath);
 		case "read":
 			display_todo_file(state_filepath);
@@ -128,7 +128,7 @@ fn int main(String[] args) {
 			if (args.len < 1) {
 				err::exit_case("Please provide the todo id.");
 			}
-			remove_todo(state_filepath, args[2]);
+			write::remove_todo(state_filepath, find_todo(state_filepath, args[2]));
 	}
 
 	return 0;
