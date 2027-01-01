@@ -32,7 +32,7 @@ fn TodoContainer read_todo_file(Path filename) {
 	}
 
 	object::Object* json_todo_contents = json::parse(tmem, (String)file_contents)!!;
-	TodoContents marshalled_contents   = object::unmarshal{TodoContents}(tmem, json_todo_contents)!!;
+	Todo[] marshalled_contents   = object::unmarshal{Todo[]}(tmem, json_todo_contents)!!;
 
 	return (TodoContainer){
 		.contents.value = marshalled_contents,

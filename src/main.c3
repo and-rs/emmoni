@@ -3,6 +3,7 @@ import read;
 import write;
 import err;
 
+import std::math::random;
 import std::collections::maybe;
 import std::collections::list;
 import std::collections::object;
@@ -10,6 +11,13 @@ import std::io;
 import std::os;
 import std::encoding::json;
 import std::time;
+
+const String RED    = "\e[31m";
+const String GREEN  = "\e[32m";
+const String YELLOW = "\e[33m";
+const String BLUE   = "\e[34m";
+const String BOLD   = "\e[1m";
+const String RESET  = "\e[0m";
 
 enum TodoState {
 	NOT_STARTED,
@@ -19,34 +27,61 @@ enum TodoState {
 
 struct Todo {
 	TodoState state;
-	String description;
-}
-
-struct TodoContents {
 	time::DateTime date;
-	Todo[] todos;
+	String description;
+	String id;
 }
 
 struct TodoContainer {
-	Maybe{TodoContents} contents;
+	Maybe{Todo[]} contents;
 	File file;
 }
 
 fn Todo read_todo_input() {
 	io::print("Add Todo: ");
-	String input = io::treadline()!!;
-	return (Todo){ .description = input, .state = TodoState.NOT_STARTED };
+	String input      = io::treadline()!!;
+	String characters = "1234567890qwertyuiopasdfghjklzxcvbnm";
+	DString triple_id;
+
+	for (int i = 0; i < 3; i += 1) {
+		triple_id.append(characters[rand_in_range(0, characters.len)]);
+	};
+
+	return (Todo){
+		.date = datetime::now(),
+		.description = input,
+		.state = TodoState.NOT_STARTED,
+		.id = triple_id.tcopy_str(),
+	};
 }
 
 fn void render_todo(Todo todo) {
-	String result;
+	DString result;
+	String checklist_indicator;
+	String formatted_date = string::format(
+		tmem,
+		"(%s/%s %s:%s) (%s%s%s) ",
+		todo.date.month.abbrev,
+		todo.date.day,
+		todo.date.hour,
+		todo.date.min,
+		GREEN,
+		todo.id,
+		RESET,
+	);
+
 	switch (todo.state) {
 		case NOT_STARTED:
-			result = string::format(tmem, "- [ ] %s", todo.description);
+			checklist_indicator = "- [ ] ";
 		case IN_PROGRESS:
-			result = string::format(tmem, "- [~] %s", todo.description);
+			checklist_indicator = "- [~] ";
 		case DONE:
-			result = string::format(tmem, "- [x] %s", todo.description);
+			checklist_indicator = "- [x] ";
+	}
+
+	String[] setup = { checklist_indicator, formatted_date, todo.description };
+	foreach (i, word : setup) {
+		result.append(word);
 	}
 	io::printfn("%s", result);
 }
@@ -58,18 +93,28 @@ fn void display_todo_file(Path filename) {
 		err::exit_case("The todo file is empty, please write one.");
 	}
 
-	TodoContents state = container.contents.value;
-	io::printfn("%s/%s\n", state.date.month, state.date.day);
-	foreach (i, todo : state.todos) {
+	Todo[] state = container.contents.value;
+	foreach (i, todo : state) {
 		render_todo(todo);
 	}
+}
+
+fn void remove_todo(Path filename, String id) {
+	TodoContainer todos = read::read_todo_file(filename);
+	foreach (todo : todos.contents.value) {
+		if (todo.id == id) {
+			render_todo(todo);
+			return;
+		}
+	}
+	err::exit_case("Todo id was not found.");
 }
 
 fn int main(String[] args) {
 	Path state_filepath = "todo_state.json";
 
 	if (args.len == 1) {
-		err::exit_case("Please provide the `read` or `write` flag.");
+		err::exit_case("Please provide the `read`, `write` or `remove` flag.");
 	}
 
 	switch (args[1]){
@@ -79,6 +124,11 @@ fn int main(String[] args) {
 			display_todo_file(state_filepath);
 		case "read":
 			display_todo_file(state_filepath);
+		case "remove":
+			if (args.len < 1) {
+				err::exit_case("Please provide the todo id.");
+			}
+			remove_todo(state_filepath, args[2]);
 	}
 
 	return 0;
