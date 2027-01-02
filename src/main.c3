@@ -1,7 +1,7 @@
 module emmoni;
 import read;
 import write;
-import err;
+import log;
 
 import std::math::random;
 import std::collections::maybe;
@@ -47,6 +47,8 @@ fn Todo read_todo_input() {
 		triple_id.append(characters[rand_in_range(0, characters.len)]);
 	};
 
+	// TODO: check if id already exists and regen
+
 	return (Todo){
 		.date = datetime::now(),
 		.description = input,
@@ -90,7 +92,7 @@ fn void display_todo_file(Path filename) {
 	TodoContainer container = read::read_todo_file(filename);
 	defer container.file.close();
 	if (container.contents.has_value == false) {
-		err::exit_case("The todo file is empty, please write one.");
+		log::exit_case("The todo file is empty, please write one.");
 	}
 
 	Todo[] state = container.contents.value;
@@ -107,28 +109,58 @@ fn sz find_todo(Path filename, String id) {
 			return i;
 		}
 	}
-	err::exit_case("Todo id was not found.");
+	log::exit_case("Todo id was not found.");
 }
 
 fn int main(String[] args) {
 	Path state_filepath = "todo_state.json";
 
 	if (args.len == 1) {
-		err::exit_case("Please provide the `read`, `write` or `remove` flag.");
+		log::exit_case("Please provide the `read`, `write` or `remove` flag.");
 	}
 
 	switch (args[1]){
 		case "write":
 			Todo result = read_todo_input();
-			write::add_todo(state_filepath, result);
+			write::execute_todo_operation(
+				&write::add,
+				state_filepath,
+				result,
+			);
 			display_todo_file(state_filepath);
+
 		case "read":
 			display_todo_file(state_filepath);
+
 		case "remove":
-			if (args.len < 1) {
-				err::exit_case("Please provide the todo id.");
+			if (args.len <= 0 || args.len < 3) {
+				log::exit_case("Please provide the todo id.");
 			}
-			write::remove_todo(state_filepath, find_todo(state_filepath, args[2]));
+
+			write::execute_todo_operation(
+				&write::remove,
+				state_filepath,
+				find_todo(state_filepath, args[2]),
+			);
+
+		case "edit":
+			if (args.len <= 0 || args.len < 3) {
+				log::exit_case("Please provide the todo id.");
+			}
+
+			sz todo_id = find_todo(state_filepath, args[2]);
+			io::print("New todo description: ");
+			String input = io::treadline()!!;
+
+			write::execute_todo_operation(
+				&write::edit,
+				state_filepath,
+				input,
+				todo_id,
+			);
+
+		default:
+			log::exit_case("Not a valid argument.");
 	}
 
 	return 0;

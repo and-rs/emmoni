@@ -1,6 +1,7 @@
 module write;
 import emmoni;
 import read;
+import log;
 
 import std::encoding::json;
 import std::time::datetime;
@@ -8,34 +9,40 @@ import std::io::file;
 import std::collections::list;
 import std::io::path;
 
-fn void add_todo(Path path, Todo todo) {
-	TodoContainer state = read::read_todo_file(path);
-
+macro void execute_todo_operation(op, Path filename, ...) {
+	TodoContainer state       = read::read_todo_file(filename);
 	List{Todo} temp_todo_list = {};
 	temp_todo_list.init_with_array(tmem, state.contents.value);
 	defer temp_todo_list.free();
-	temp_todo_list.push(todo);
+
+	op(&temp_todo_list, ...$vaarg);
 
 	Todo[] dest           = (Todo[])temp_todo_list.to_array(tmem);
 	String json_container = json::marshal(tmem, dest);
-
-	state.file.reopen(path, mode: "w+")!!;
+	state.file.reopen(filename, mode: "w+")!!;
 	io::fprintf(&state.file, json_container)!!;
 	state.file.close();
 }
 
-fn void remove_todo(Path path, sz todo_id) {
-	TodoContainer state = read::read_todo_file(path);
+fn void add(List{Todo}* todo_list, Todo todo) {
+	todo_list.push(todo);
+}
 
-	List{Todo} temp_todo_list = {};
-	temp_todo_list.init_with_array(tmem, state.contents.value);
-	defer temp_todo_list.free();
+fn void remove(List{Todo}* todo_list, sz todo_id) {
+	todo_list.remove_at(todo_id);
+	log::notify("Success removing %s", todo_id);
+}
 
-	temp_todo_list.remove_at(todo_id);
-	Todo[] dest           = (Todo[])temp_todo_list.to_array(tmem);
-	String json_container = json::marshal(tmem, dest);
+fn void edit(List{Todo}* todo_list, String desc, sz old_i) {
+	Todo old_todo = todo_list.get(old_i);
 
-	state.file.reopen(path, mode: "w+")!!;
-	io::fprintf(&state.file, json_container)!!;
-	state.file.close();
+	todo_list.set(
+		old_i,
+		(Todo){
+			.id = old_todo.id,
+			.date = old_todo.date,
+			.state = old_todo.state,
+			.description = desc,
+		}
+	);
 }

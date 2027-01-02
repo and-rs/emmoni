@@ -1,5 +1,5 @@
 module read;
-import err;
+import log;
 import emmoni;
 
 import std::encoding::json;
@@ -15,12 +15,12 @@ fn TodoContainer read_todo_file(Path filename) {
 			File new_file = file::open(filename, mode: "w")!!;
 			return (TodoContainer){ .file = new_file, .contents.has_value = false };
 		}
-		err::exit_case(err.description);
+		log::exit_case(err.description);
 	}
 
 	long len = file.size()!!;
 	if (len > sz::max) {
-		err::exit_case("Out of space when reading the todo file.");
+		log::exit_case("Out of space when reading the todo file.");
 	}
 
 	char* data = alloc::malloc_try(tmem, (sz)len)!!;
