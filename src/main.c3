@@ -105,7 +105,6 @@ fn sz find_todo(Path filename, String id) {
 	TodoContainer todos = read::read_todo_file(filename);
 	foreach (i, todo : todos.contents.value) {
 		if (todo.id == id) {
-			render_todo(todo);
 			return i;
 		}
 	}
@@ -142,6 +141,7 @@ fn int main(String[] args) {
 				state_filepath,
 				find_todo(state_filepath, args[2]),
 			);
+			display_todo_file(state_filepath);
 
 		case "edit":
 			if (args.len <= 0 || args.len < 3) {
@@ -158,6 +158,7 @@ fn int main(String[] args) {
 				input,
 				todo_id,
 			);
+			display_todo_file(state_filepath);
 
 		default:
 			log::exit_case("Not a valid argument.");

@@ -17,7 +17,7 @@ fn void notify(String msg, args...) {
 	io::eprintfn(
 		"%s>> Notify: %s%s",
 		emmoni::BLUE,
-		string::format(tmem, msg, args),
+		string::format(tmem, msg, ...args),
 		emmoni::RESET,
 	);
 }

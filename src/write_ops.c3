@@ -29,13 +29,14 @@ fn void add(List{Todo}* todo_list, Todo todo) {
 }
 
 fn void remove(List{Todo}* todo_list, sz todo_id) {
+	Todo old_todo = todo_list.get(todo_id);
 	todo_list.remove_at(todo_id);
-	log::notify("Success removing %s", todo_id);
+	log::notify("Success removing `%s` at index `%s`", old_todo.description, todo_id);
 }
 
 fn void edit(List{Todo}* todo_list, String desc, sz old_i) {
-	Todo old_todo = todo_list.get(old_i);
-
+	Todo old_todo    = todo_list.get(old_i);
+	String desc_copy = desc.tcopy();
 	todo_list.set(
 		old_i,
 		(Todo){
@@ -45,4 +46,5 @@ fn void edit(List{Todo}* todo_list, String desc, sz old_i) {
 			.description = desc,
 		}
 	);
+	log::notify("Success editing `%s` to `%s`", old_todo.id, desc_copy);
 }
